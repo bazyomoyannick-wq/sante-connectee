@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="{{ hopital.couleur|default:'#0f5c63' }}">
+  <!-- Installation sur l'écran d'accueil -->
+  <link rel="manifest" href="{% url 'manifeste' %}">
+  <link rel="icon" href="{% static 'clinique/icones/icone-192.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'clinique/icones/icone-180.png' %}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mon dossier">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>{% block titre %}Mon dossier{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'clinique/mobile.css' %}">
+  {% if hopital %}<style>:root { --accent: {{ hopital.couleur }}; }</style>{% endif %}
+</head>
+<body>
+  {% block corps %}{% endblock %}
+  <script>
+    // Le service worker ne s'active qu'en HTTPS (ou localhost) : sinon on l'ignore.
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register("{% url 'service_worker' %}", { scope: "/mon-dossier/" });
+    }
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,15 @@
+[Unit]
+Description=Santé connectée – Capteur DS18B20 (triage)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=yannick
+WorkingDirectory=/home/yannick/sante_connectee/raspberry
+EnvironmentFile=/etc/sante_connectee.env
+ExecStart=/home/yannick/sante_connectee/venv/bin/python -u capteur_ds18b20.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

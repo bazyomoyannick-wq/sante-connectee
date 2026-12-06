@@ -1,0 +1,39 @@
+{% extends "clinique/base.html" %}
+{% load static %}
+{% block titre %}Connexion du personnel – {{ hopital.nom|default:"Santé connectée" }}{% endblock %}
+{% block contenu %}
+<div class="connexion-scindee">
+  {# Volet photo : static/clinique/hopital.jpg (sinon fond aux couleurs de l'hôpital) – apparence seulement #}
+  <div class="volet-photo"{% if hopital %} style="--photo-hopital: url('{% get_static_prefix %}clinique/hopital_{{ hopital.code }}.jpg')"{% endif %}>
+    <div class="volet-texte">
+      <div class="volet-nom">{{ hopital.nom|default:"Santé connectée" }}</div>
+      <p>Les signes vitaux arrivent seuls dans le dossier du patient.</p>
+    </div>
+  </div>
+
+  <div class="volet-formulaire">
+    <div class="boite-connexion">
+      {% if hopital.logo %}<img src="{{ hopital.logo.url }}" alt="" class="logo-connexion">{% endif %}
+      <h1>Connexion du personnel</h1>
+      <p class="petit">Médecins, infirmières et administrateurs</p>
+      {% if form.non_field_errors %}
+        {% for e in form.non_field_errors %}<div class="message error">{{ e }}</div>{% endfor %}
+      {% elif form.errors %}
+        <div class="message error">Identifiant ou mot de passe incorrect.</div>
+      {% elif request.GET.expiree %}
+        <div class="message info">Session fermée après une période d'inactivité. Reconnectez-vous.</div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <label class="petit" for="id_username">Identifiant</label>
+        <input type="text" name="username" id="id_username" autocomplete="username" required autofocus>
+        <label class="petit" for="id_password">Mot de passe</label>
+        <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button type="submit">Se connecter</button>
+      </form>
+      <p class="petit">Patient ? Utilisez l'application <a href="/mon-dossier/connexion/{% if hopital %}?h={{ hopital.code }}{% endif %}">Mon dossier</a>.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

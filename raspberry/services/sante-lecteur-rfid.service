@@ -1,0 +1,15 @@
+[Unit]
+Description=Santé connectée – Lecteur RFID RC522 (accueil)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=yannick
+WorkingDirectory=/home/yannick/sante_connectee/raspberry
+EnvironmentFile=/etc/sante_connectee.env
+ExecStart=/home/yannick/sante_connectee/venv/bin/python -u lecteur_rfid.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

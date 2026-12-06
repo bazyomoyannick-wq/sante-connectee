@@ -1,0 +1,65 @@
+{% extends "clinique/base.html" %}
+{% load static %}
+{% block titre %}Tableau de bord – Santé connectée{% endblock %}
+{# Rafraîchissement marqué auto=1 : il ne repousse pas la déconnexion pour inactivité #}
+{% block tete %}<meta http-equiv="refresh" content="15;url=?{{ url_auto }}">{% endblock %}
+{% block contenu %}
+{# Bandeau : static/clinique/hopital.jpg (sinon fond aux couleurs de l'hôpital) – apparence seulement #}
+<section class="bandeau"{% if hopital %} style="--photo-hopital: url('{% get_static_prefix %}clinique/hopital_{{ hopital.code }}.jpg')"{% endif %}>
+  <div class="bandeau-texte">
+    <div class="bandeau-date">{% now "l j F Y" %}</div>
+    <h1>Surveillance des patients</h1>
+    <p>{{ hopital.nom }} · bonjour {{ user.first_name|default:user.get_username }}{% if stats.critiques %} · <strong>{{ stats.critiques }} alerte{{ stats.critiques|pluralize }} critique{{ stats.critiques|pluralize }}</strong>{% endif %}</p>
+  </div>
+</section>
+
+<div class="grille-stats">
+  <div class="stat"><div class="valeur">{{ stats.patients }}</div><div class="libelle">patients suivis</div></div>
+  <div class="stat critique"><div class="valeur">{{ stats.critiques }}</div><div class="libelle">alertes critiques ouvertes</div></div>
+  <div class="stat attention"><div class="valeur">{{ stats.attention }}</div><div class="libelle">alertes « attention » ouvertes</div></div>
+  <div class="stat"><div class="valeur">{{ stats.mesures_1h }}</div><div class="libelle">mesures reçues (1 h)</div></div>
+  <a class="stat attention" href="?filtre=a_valider"><div class="valeur">{{ stats.a_valider }}</div><div class="libelle">mesures à valider</div></a>
+</div>
+
+<form class="barre-outils" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Rechercher (Patient_ID, nom)…">
+  <a class="pastille-filtre {% if not filtre %}actif{% endif %}" href="?q={{ q }}">Tous</a>
+  <a class="pastille-filtre {% if filtre == 'critique' %}actif{% endif %}" href="?filtre=critique&q={{ q }}">Critiques</a>
+  <a class="pastille-filtre {% if filtre == 'attention' %}actif{% endif %}" href="?filtre=attention&q={{ q }}">Attention</a>
+  <a class="pastille-filtre {% if filtre == 'a_valider' %}actif{% endif %}" href="?filtre=a_valider&q={{ q }}">À valider</a>
+  <a class="bouton" href="{% url 'nouveau_patient' %}">+ Nouveau patient</a>
+  <span class="petit">Actualisation automatique toutes les 15 s</span>
+</form>
+
+<div class="tableau-defilant carte" style="padding:0">
+<table>
+  <thead>
+    <tr>
+      <th>Patient_ID</th><th>Patient</th><th>Chambre</th>
+      <th>Poids</th><th>Taille</th><th>IMC</th><th>Temp.</th><th>Tension</th>
+      <th>État</th><th>Alertes</th><th>Mise à jour</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for p in patients %}
+    <tr class="{{ p.niveau|default:'' }}">
+      <td><a href="{% url 'fiche_patient' p.code %}">{{ p.code }}</a></td>
+      <td>{{ p.prenom }} {{ p.nom }}</td>
+      <td>{{ p.chambre }}</td>
+      {# Grisé : valeurs de la fiche, jamais mesurées par la station #}
+      <td class="num{% if not p.maj %} petit{% endif %}">{{ p.poids_kg }} kg</td>
+      <td class="num{% if not p.maj %} petit{% endif %}">{{ p.taille_cm }} cm</td>
+      <td class="num{% if not p.maj %} petit{% endif %}">{{ p.imc|default:"–" }}</td>
+      <td class="num">{% if p.temp %}{{ p.temp }} °C{% else %}–{% endif %}</td>
+      <td class="num">{% if p.sys %}{{ p.sys }}/{{ p.dia }}{% else %}–{% endif %}</td>
+      <td>{% if p.niveau %}<span class="badge {{ p.niveau }}">{{ p.niveau|capfirst }}</span>{% else %}<span class="badge neutre">Aucune donnée</span>{% endif %}</td>
+      <td class="num">{% if p.nb_a_valider %}<a class="badge attention" href="{% url 'fiche_patient' p.code %}#mesures">{{ p.nb_a_valider }} à valider</a> {% endif %}{% if p.nb_alertes %}<a href="{% url 'fiche_patient' p.code %}#alertes">{{ p.nb_alertes }}</a>{% else %}0{% endif %}</td>
+      <td class="petit">{% if p.maj %}{{ p.maj|timesince }}{% else %}–{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="10" class="vide">Aucun patient. Lancez « python manage.py peupler ».</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

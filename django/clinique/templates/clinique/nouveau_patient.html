@@ -1,0 +1,23 @@
+{% extends "clinique/base.html" %}
+{% block titre %}Nouveau patient – {{ hopital.nom }}{% endblock %}
+{% block contenu %}
+<h1>Nouveau patient</h1>
+<p class="petit">Le Patient_ID est attribué automatiquement (numéro suivant dans {{ hopital.nom }}). Les valeurs sont vérifiées dans le navigateur puis par le serveur.</p>
+<section class="carte">
+  {% if form.non_field_errors %}{% for e in form.non_field_errors %}<div class="message error">{{ e }}</div>{% endfor %}{% endif %}
+  <form method="post" class="formulaire">
+    {% csrf_token %}
+    {% for champ in form %}
+    <label>{{ champ.label }}{% if champ.field.required %} *{% endif %}
+      {{ champ }}
+      {% if champ.help_text %}<span class="aide petit">{{ champ.help_text }}</span>{% endif %}
+      {% for e in champ.errors %}<span class="erreur-champ">{{ e }}</span>{% endfor %}
+    </label>
+    {% endfor %}
+    <div style="grid-column:1/-1;display:flex;gap:.6rem">
+      <button type="submit">Créer le dossier</button>
+      <a class="bouton" href="{% url 'tableau_de_bord' %}">Annuler</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "clinique/mobile/base.html" %}
+{% load static %}
+{% block titre %}Mon dossier{% endblock %}
+{% block corps %}
+<header class="barre">
+  <span class="titre">{% if hopital.logo %}<img src="{{ hopital.logo.url }}" alt="" class="logo-barre">{% endif %}{{ hopital.nom|default:"Santé connectée" }}</span>
+  <form method="post" action="{% url 'deconnexion_patient' %}" id="form-deconnexion">
+    {% csrf_token %}
+    <button type="submit">Déconnexion</button>
+  </form>
+</header>
+
+<main>
+  <p class="bonjour">Bonjour {{ patient.prenom }}</p>
+  <p class="sous">Dossier {{ patient.code }} · mis à jour à {{ maintenant|date:"H \h i" }}</p>
+
+  <div class="etat {{ etat }}"><span class="pastille"></span>{{ phrase }}</div>
+
+  <div class="grille">
+    <div class="tuile {{ couleur_imc }}">
+      <div class="libelle">Poids</div>
+      <div class="valeur">{{ patient.poids_kg }} <small>kg</small></div>
+      <div class="detail">{% if m_poids %}pesé le {{ m_poids.horodatage|date:"j M" }}{% else %}valeur du dossier{% endif %}</div>
+    </div>
+    <div class="tuile {{ couleur_imc }}">
+      <div class="libelle">IMC</div>
+      <div class="valeur">{{ patient.imc }}</div>
+      <div class="detail">{{ patient.categorie_imc }}</div>
+    </div>
+    <div class="tuile">
+      <div class="libelle">Taille</div>
+      <div class="valeur">{{ patient.taille_cm }} <small>cm</small></div>
+    </div>
+    <div class="tuile">
+      <div class="libelle">Température</div>
+      {% if m_temp %}
+        <div class="valeur">{{ m_temp.temperature }} <small>°C</small></div>
+        <div class="detail">le {{ m_temp.horodatage|date:"j M, H\hi" }}</div>
+      {% else %}
+        <div class="valeur">–</div><div class="detail">pas encore mesurée</div>
+      {% endif %}
+    </div>
+    {% if m_tension %}
+    <div class="tuile large">
+      <div class="libelle">Tension artérielle</div>
+      <div class="valeur">{{ m_tension.systolique }}/{{ m_tension.diastolique }} <small>mmHg</small></div>
+      <div class="detail">le {{ m_tension.horodatage|date:"j M, H\hi" }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <section class="carte">
+    <h2>Prochains rendez-vous</h2>
+    <ul>
+      {% for r in rendez_vous %}
+        <li><span class="rdv-date">{{ r.date_heure|date:"l j F, H\hi" }}</span><br>
+          <span class="sous">{{ r.docteur }} · {{ r.motif }}</span></li>
+      {% empty %}
+        <li class="vide">Aucun rendez-vous prévu.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="carte">
+    <h2>Alertes</h2>
+    <ul>
+      {% for a in alertes %}
+        <li class="alerte {{ a.niveau }}">{{ a.message }}<br>
+          <span class="sous">{{ a.horodatage|date:"j M, H\hi" }}</span></li>
+      {% empty %}
+        <li class="vide">Aucune alerte.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="carte">
+    <h2>Poids sur 30 jours</h2>
+    <div class="graphique"><canvas id="graphPoids"></canvas></div>
+    <p class="vide" id="pasDePoids" hidden>Pas encore de pesée enregistrée.</p>
+  </section>
+
+  <section class="carte">
+    <h2>Température sur 30 jours</h2>
+    <div class="graphique"><canvas id="graphTemp"></canvas></div>
+    <p class="vide" id="pasDeTemp" hidden>Pas encore de température enregistrée.</p>
+  </section>
+
+  <p class="note">
+    Ces informations sont fournies à titre de suivi et ne remplacent pas l'avis d'un professionnel de la santé.
+    En cas d'urgence, composez le 911.
+  </p>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'clinique/chart.umd.min.js' %}"></script>
+<script>
+  // À la déconnexion : on efface la copie hors ligne (téléphone éventuellement partagé)
+  document.getElementById("form-deconnexion").addEventListener("submit", () => {
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage("effacer");
+    }
+  });
+
+  (async function () {
+    if (typeof Chart === "undefined") return;
+    const rep = await fetch("{% url 'historique_patient' %}", { credentials: "same-origin" });
+    if (!rep.ok) return;
+    const donnees = await rep.json();
+    const jour = ms => new Date(ms).toLocaleDateString("fr-CA", { day: "numeric", month: "short" });
+    // Axe horizontal en temps réel : chaque point est placé à sa vraie date
+    const options = {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { title: items => jour(items[0].parsed.x) } }
+      },
+      elements: { line: { borderWidth: 3, tension: .25 }, point: { radius: 3 } },
+      scales: { x: { type: "linear", min: Date.now() - 30 * 86400000, max: Date.now(),
+                     ticks: { maxTicksLimit: 5, callback: v => jour(v) } } }
+    };
+    function tracer(id, idVide, serie, couleur) {
+      if (!serie.length) { document.getElementById(idVide).hidden = false;
+                           document.getElementById(id).parentElement.hidden = true; return; }
+      new Chart(document.getElementById(id), {
+        type: "line",
+        data: { datasets: [{ data: serie.map(p => ({ x: new Date(p.t).getTime(), y: p.v })),
+                             borderColor: couleur, backgroundColor: couleur }] },
+        options
+      });
+    }
+    tracer("graphPoids", "pasDePoids", donnees.poids, "#0f5c63");
+    tracer("graphTemp", "pasDeTemp", donnees.temperature, "#a15c00");
+  })();
+
+  // Actualisation automatique toutes les 2 minutes
+  setTimeout(() => location.reload(), 120000);
+</script>
+{% endblock %}

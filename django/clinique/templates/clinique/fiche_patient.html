@@ -1,0 +1,227 @@
+{% extends "clinique/base.html" %}
+{% block titre %}{{ patient.code }} – {{ patient.nom_complet }}{% endblock %}
+{% block contenu %}
+<div class="fiche-entete">
+  <div>
+    <h1>{{ patient.nom_complet }} <span class="code">{{ patient.code }}</span></h1>
+    <div class="petit">Chambre {{ patient.chambre|default:"–" }} · Médecin traitant : {{ patient.medecin|default:"non assigné" }}</div>
+  </div>
+  <div class="barre-outils">
+    <button onclick="window.print()">Imprimer la fiche</button>
+    <a class="bouton" href="/admin/clinique/patient/{{ patient.id }}/change/">Modifier</a>
+  </div>
+</div>
+
+<div class="grille-fiche">
+  <div class="colonne">
+    <section class="carte">
+      <h2>Identité</h2>
+      <dl class="infos">
+        <dt>Âge</dt><dd>{{ patient.age }} ans</dd>
+        <dt>Sexe</dt><dd>{{ patient.get_sexe_display }}</dd>
+        <dt>Naissance</dt><dd>{{ patient.date_naissance|date:"j F Y" }}</dd>
+        <dt>Groupe sanguin</dt><dd>{{ patient.groupe_complet }}</dd>
+        <dt>Taille</dt><dd>{{ patient.taille_cm }} cm</dd>
+        <dt>Poids</dt><dd>{{ patient.poids_kg }} kg</dd>
+        <dt>IMC</dt><dd>{{ patient.imc|default:"–" }} <span class="petit">({{ patient.categorie_imc }})</span></dd>
+      </dl>
+      {% if patient.allergies %}<div class="allergie">Allergie : {{ patient.allergies }}</div>{% endif %}
+    </section>
+
+    <section class="carte">
+      <h2>Cartes RFID</h2>
+      <ul class="liste">
+        {% for c in cartes %}<li><code>{{ c.uid }}</code> {% if c.active %}<span class="badge normal">Active</span>{% else %}<span class="badge neutre">Désactivée</span>{% endif %}</li>
+        {% empty %}<li class="vide">Aucune carte</li>{% endfor %}
+      </ul>
+      <form method="post" action="{% url 'ajouter_carte' patient.code %}" class="ligne-form">
+        {% csrf_token %}
+        <input type="text" name="uid" placeholder="UID de la carte (ex. FA8523BE)" required minlength="8" maxlength="32">
+        <button type="submit">Associer</button>
+      </form>
+    </section>
+
+    <section class="carte">
+      <h2>Accès « Mon dossier »</h2>
+      {% if patient.utilisateur %}
+        <p>Compte : <code>{{ patient.utilisateur.username }}</code>{% if not patient.utilisateur.is_active %} <span class="badge neutre">désactivé</span>{% endif %}</p>
+        <form method="post" action="{% url 'acces_mon_dossier' patient.code %}"
+              onsubmit="return confirm('Créer un nouveau mot de passe ? L’ancien ne fonctionnera plus.');">
+          {% csrf_token %}<button type="submit">Réinitialiser le mot de passe</button>
+        </form>
+      {% else %}
+        <p class="vide">Le patient n'a pas encore d'accès à son dossier en ligne.</p>
+        <form method="post" action="{% url 'acces_mon_dossier' patient.code %}">
+          {% csrf_token %}<button type="submit">Créer l'accès Mon dossier</button>
+        </form>
+      {% endif %}
+    </section>
+
+    <section class="carte" id="rendez-vous">
+      <h2>Rendez-vous à venir</h2>
+      <ul class="liste">
+        {% for r in rendez_vous %}<li><strong>{{ r.date_heure|date:"j M Y, H:i" }}</strong>
+          <form method="post" action="{% url 'annuler_rendez_vous' r.pk %}" style="display:inline"
+                onsubmit="return confirm('Annuler ce rendez-vous ?');">{% csrf_token %}<button type="submit" class="danger">Annuler</button></form>
+          <br><span class="petit">{{ r.docteur }} – {{ r.motif }}</span></li>
+        {% empty %}<li class="vide">Aucun rendez-vous</li>{% endfor %}
+      </ul>
+      <form method="post" action="{% url 'nouveau_rendez_vous' patient.code %}" class="form-colonne">
+        {% csrf_token %}
+        <label>Médecin{{ form_rdv.docteur }}</label>
+        <label>Date et heure{{ form_rdv.date_heure }}</label>
+        <label>Motif{{ form_rdv.motif }}</label>
+        <button type="submit">Réserver</button>
+      </form>
+    </section>
+
+    <section class="carte">
+      <h2>Consultations</h2>
+      <ul class="liste">
+        {% for c in consultations %}<li><strong>{{ c.diagnostic }}</strong><br><span class="petit">{{ c.date|date:"j M Y" }} · {{ c.docteur }}{% if c.paiement %} · {{ c.paiement.montant }} $ ({{ c.paiement.get_mode_display }}){% endif %}</span></li>
+        {% empty %}<li class="vide">Aucune consultation</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <div class="colonne">
+    <section class="carte">
+      <h2>Derniers signes vitaux {% if mesure %}<span class="petit" style="text-transform:none;letter-spacing:0">– il y a {{ mesure.horodatage|timesince }}</span>{% endif %}</h2>
+      {% if mesure %}
+      <div class="signes">
+        <div class="signe"><div class="petit">Tension</div><div class="val">{{ mesure.systolique|default:"–" }}/{{ mesure.diastolique|default:"–" }}</div><div class="unite">mmHg</div></div>
+        <div class="signe"><div class="petit">Pouls</div><div class="val">{{ mesure.pouls|default:"–" }}</div><div class="unite">bpm</div></div>
+        <div class="signe"><div class="petit">SpO₂</div><div class="val">{{ mesure.spo2|default:"–" }}</div><div class="unite">%</div></div>
+        <div class="signe"><div class="petit">Température</div><div class="val">{{ mesure.temperature|default:"–" }}</div><div class="unite">°C · {{ mesure.get_source_display }}</div></div>
+        <div class="signe"><div class="petit">Poids</div><div class="val">{{ patient.poids_kg }}</div><div class="unite">kg</div></div>
+        <div class="signe"><div class="petit">Taille</div><div class="val">{{ patient.taille_cm }}</div><div class="unite">cm · IMC {{ patient.imc }}</div></div>
+      </div>
+      {% else %}<p class="vide">Aucune mesure reçue pour ce patient.</p>{% endif %}
+    </section>
+
+    <section class="carte">
+      <h2>Tendance (régression linéaire, 2 dernières heures)</h2>
+      <div class="tendance">
+        {% if tendance_sys %}<div>Systolique : <strong>{{ tendance_sys.sens }}</strong> ({{ tendance_sys.pente_par_heure }} mmHg/h) → prévision dans 1 h : <strong>{{ tendance_sys.prevision }} mmHg</strong></div>{% endif %}
+        {% if tendance_temp %}<div>Température : <strong>{{ tendance_temp.sens }}</strong> ({{ tendance_temp.pente_par_heure }} °C/h) → prévision dans 1 h : <strong>{{ tendance_temp.prevision }} °C</strong></div>{% endif %}
+        {% if not tendance_sys and not tendance_temp %}<span class="vide">Pas assez de mesures récentes (5 minimum).</span>{% endif %}
+      </div>
+    </section>
+
+    <section class="carte">
+      <h2>Historique (6 h)</h2>
+      <div class="graphique"><canvas id="graphTension"></canvas></div>
+      <div class="graphique" style="height:200px;margin-top:1rem"><canvas id="graphAutres"></canvas></div>
+    </section>
+
+    <section class="carte">
+      <h2>Saisie manuelle d'une mesure</h2>
+      <!-- Vérification côté utilisateur (min/max) ; le serveur refait les mêmes contrôles -->
+      <form method="post" action="{% url 'saisir_mesure' patient.code %}" class="saisie">
+        {% csrf_token %}
+        <label>Température (°C)<input type="number" name="temperature" step="0.1" min="25" max="45"></label>
+        <label>Poids (kg)<input type="number" name="poids_kg" step="0.1" min="2" max="300"></label>
+        <label>Taille (cm)<input type="number" name="taille_cm" step="1" min="40" max="250"></label>
+        <label>Systolique<input type="number" name="systolique" step="1" min="50" max="260"></label>
+        <label>Diastolique<input type="number" name="diastolique" step="1" min="30" max="160"></label>
+        <button type="submit">Enregistrer</button>
+      </form>
+    </section>
+
+    <section class="carte" id="mesures">
+      <h2>Mesures récentes</h2>
+      {% if nb_a_valider %}
+      <form method="post" action="{% url 'valider_mesures' patient.code %}" class="ligne-form">
+        {% csrf_token %}<span class="badge attention">{{ nb_a_valider }} mesure(s) à valider</span>
+        <button type="submit">Tout valider</button>
+      </form>
+      {% endif %}
+      <ul class="liste">
+        {% for m in dernieres_mesures %}
+        <li>
+          <span class="petit">{{ m.horodatage|date:"j M H:i" }} · {{ m.get_source_display }}</span>
+          {% if m.validee %}<span class="petit">· validée par {{ m.validee_par }}</span>{% else %}
+          <span class="badge attention">à valider</span>
+          <form method="post" action="{% url 'valider_mesures' patient.code %}" style="display:inline">
+            {% csrf_token %}<input type="hidden" name="mesure" value="{{ m.pk }}"><button type="submit">Valider</button>
+          </form>{% endif %}<br>
+          {% if m.temperature %}{{ m.temperature }} °C {% endif %}{% if m.poids_kg %}{{ m.poids_kg }} kg {% endif %}{% if m.taille_cm %}{{ m.taille_cm }} cm {% endif %}{% if m.systolique %}{{ m.systolique }}/{{ m.diastolique }} mmHg{% endif %}
+          {% if profil.role == "admin" %}
+          <form method="post" action="{% url 'supprimer_mesure' m.pk %}" style="display:inline"
+                onsubmit="return confirm('Supprimer cette mesure ? L’action sera inscrite dans l’historique.');">
+            {% csrf_token %}<button type="submit" class="danger">Supprimer</button>
+          </form>
+          {% endif %}
+        </li>
+        {% empty %}<li class="vide">Aucune mesure.</li>{% endfor %}
+      </ul>
+    </section>
+
+    {% if acces is not None %}
+    <section class="carte">
+      <h2>Derniers accès à ce dossier</h2>
+      <ul class="liste">
+        {% for a in acces %}<li><span class="petit">{{ a.horodatage|date:"j M H:i" }}</span> <strong>{{ a.utilisateur }}</strong> – {{ a.get_action_display }}{% if a.details %} <span class="petit">({{ a.details }})</span>{% endif %}</li>
+        {% empty %}<li class="vide">Aucun accès enregistré.</li>{% endfor %}
+      </ul>
+      <a class="petit" href="{% url 'journal_acces' %}?patient={{ patient.code }}">Tout le journal de ce dossier</a>
+    </section>
+    {% endif %}
+
+    <section class="carte" id="alertes">
+      <h2>Alertes</h2>
+      <ul class="liste">
+        {% for a in alertes %}
+        <li>
+          <span class="badge {{ a.niveau }}">{{ a.get_niveau_display }}</span> {{ a.message }}
+          <span class="petit">– {{ a.horodatage|date:"j M H:i" }}</span>
+          {% if not a.acquittee %}
+          <form method="post" action="{% url 'acquitter_alerte' a.pk %}" style="display:inline">{% csrf_token %}
+            <input type="hidden" name="suivant" value="{{ request.path }}#alertes"><button type="submit">Acquitter</button>
+          </form>
+          {% else %}<span class="petit">(acquittée)</span>{% endif %}
+        </li>
+        {% empty %}<li class="vide">Aucune alerte</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% load static %}<script src="{% static 'clinique/chart.umd.min.js' %}"></script>
+<script>
+(async function () {
+  if (typeof Chart === "undefined") return;
+  const rep = await fetch("{% url 'api_historique' patient.code %}?heures=6");
+  const { mesures } = await rep.json();
+  const heure = t => new Date(t).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" });
+  const etiquettes = mesures.map(m => heure(m.t));
+  const options = {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: "index", intersect: false },
+    elements: { point: { radius: 0 }, line: { borderWidth: 2, tension: .25 } },
+    scales: { x: { ticks: { maxTicksLimit: 8 } } },
+    plugins: { legend: { position: "bottom" } }
+  };
+  new Chart(document.getElementById("graphTension"), {
+    type: "line",
+    data: { labels: etiquettes, datasets: [
+      { label: "Systolique (mmHg)", data: mesures.map(m => m.systolique), borderColor: "#0f5c63", spanGaps: true },
+      { label: "Diastolique (mmHg)", data: mesures.map(m => m.diastolique), borderColor: "#7fb8b1", spanGaps: true }
+    ]},
+    options
+  });
+  new Chart(document.getElementById("graphAutres"), {
+    type: "line",
+    data: { labels: etiquettes, datasets: [
+      { label: "Température (°C)", data: mesures.map(m => m.temperature), borderColor: "#a15c00", yAxisID: "y", spanGaps: true },
+      { label: "Pouls (bpm)", data: mesures.map(m => m.pouls), borderColor: "#6b5b95", yAxisID: "y1", spanGaps: true }
+    ]},
+    options: { ...options, scales: { ...options.scales,
+      y: { position: "left", title: { display: true, text: "°C" } },
+      y1: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "bpm" } } } }
+  });
+})();
+</script>
+{% endblock %}

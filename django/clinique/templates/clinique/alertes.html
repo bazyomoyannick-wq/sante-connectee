@@ -1,0 +1,33 @@
+{% extends "clinique/base.html" %}
+{% block titre %}Alertes – Santé connectée{% endblock %}
+{% block tete %}<meta http-equiv="refresh" content="20">{% endblock %}
+{% block contenu %}
+<h1>Alertes cliniques</h1>
+<div class="barre-outils">
+  <a class="pastille-filtre {% if not toutes %}actif{% endif %}" href="?">Ouvertes</a>
+  <a class="pastille-filtre {% if toutes %}actif{% endif %}" href="?toutes=1">Toutes</a>
+</div>
+<div class="tableau-defilant carte" style="padding:0">
+<table>
+  <thead><tr><th>Heure</th><th>Patient</th><th>Niveau</th><th>Type</th><th>Message</th><th></th></tr></thead>
+  <tbody>
+  {% for a in alertes %}
+    <tr class="{{ a.niveau }}">
+      <td>{{ a.horodatage|date:"j M H:i:s" }}</td>
+      <td><a href="{% url 'fiche_patient' a.patient.code %}">{{ a.patient.code }}</a> {{ a.patient.nom_complet }}</td>
+      <td><span class="badge {{ a.niveau }}">{{ a.get_niveau_display }}</span></td>
+      <td>{{ a.type }}</td>
+      <td>{{ a.message }}</td>
+      <td>{% if not a.acquittee %}
+        <form method="post" action="{% url 'acquitter_alerte' a.pk %}">{% csrf_token %}
+          <input type="hidden" name="suivant" value="{{ request.get_full_path }}"><button type="submit">Acquitter</button>
+        </form>{% else %}<span class="petit">acquittée</span>{% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="vide">Aucune alerte.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

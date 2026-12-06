@@ -1,0 +1,9 @@
+{% extends "clinique/base.html" %}
+{% block titre %}Accès refusé – Santé connectée{% endblock %}
+{% block contenu %}
+<div class="carte boite-connexion">
+  <h1>Accès refusé (403)</h1>
+  <p>{{ raison }}</p>
+  <a class="bouton" href="{% url 'tableau_de_bord' %}">Retour</a>
+</div>
+{% endblock %}

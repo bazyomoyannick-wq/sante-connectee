@@ -1,0 +1,52 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}{{ hopital.nom|default:"Santé connectée" }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'clinique/style.css' %}">
+  {% if hopital %}<style>
+    /* Couleur propre à l'hôpital (format #RRGGBB vérifié par le serveur) */
+    :root { --accent: {{ hopital.couleur }}; --accent-clair: color-mix(in srgb, {{ hopital.couleur }} 12%, white); }
+  </style>{% endif %}
+  {% block tete %}{% endblock %}
+</head>
+<body>
+  <header class="entete">
+    <div class="marque">
+      {% if hopital.logo %}<img src="{{ hopital.logo.url }}" alt="" class="logo-hopital">{% endif %}
+      {% if hopital %}{{ hopital.nom }}{% else %}Santé <span>connectée</span>{% endif %}
+    </div>
+    <nav>
+      {% with request.resolver_match.url_name as page %}
+      <a href="{% url 'tableau_de_bord' %}" class="{% if page == 'tableau_de_bord' %}actif{% endif %}">Tableau de bord</a>
+      <a href="{% url 'accueil' %}" class="{% if page == 'accueil' %}actif{% endif %}">Accueil (RFID)</a>
+      <a href="{% url 'alertes' %}" class="{% if page == 'alertes' %}actif{% endif %}">Alertes</a>
+      <a href="{% url 'agenda' %}" class="{% if page == 'agenda' %}actif{% endif %}">Rendez-vous</a>
+      <a href="{% url 'passages' %}" class="{% if page == 'passages' %}actif{% endif %}">Journal RFID</a>
+      {% if profil.role == "admin" %}
+      <a href="{% url 'journal_acces' %}" class="{% if page == 'journal_acces' %}actif{% endif %}">Accès aux dossiers</a>
+      <a href="{% url 'suppressions' %}" class="{% if page == 'suppressions' %}actif{% endif %}">Suppressions</a>
+      <a href="/admin/">Administration</a>
+      {% endif %}
+      {% endwith %}
+    </nav>
+    {% if profil.est_personnel %}
+    <form method="post" action="{% url 'deconnexion' %}" class="compte">
+      {% csrf_token %}
+      <span>{{ user.get_username }} · {{ profil.get_role_display|lower }}</span>
+      <button type="submit">Déconnexion</button>
+    </form>
+    {% endif %}
+  </header>
+  <main>
+    {% if messages %}
+    <div class="messages">
+      {% for m in messages %}<div class="message {{ m.tags }}">{{ m }}</div>{% endfor %}
+    </div>
+    {% endif %}
+    {% block contenu %}{% endblock %}
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,574 @@
+{
+  "info": {
+    "name": "Santé connectée – API des ESP32",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Lancer le dossier « Passage » puis « Erreurs » avec Runner. Variables : base, cle, uid (carte associée à un patient)."
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://192.168.20.143:8000"
+    },
+    {
+      "key": "cle",
+      "value": "cle-node-red-a-changer"
+    },
+    {
+      "key": "uid",
+      "value": "FA8523BE"
+    }
+  ],
+  "item": [
+    {
+      "name": "Passage (valeurs normales)",
+      "item": [
+        {
+          "name": "1. ESP32 RFID – badge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/accueil/scan/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "accueil",
+                "scan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"uid\": \"{{uid}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Carte acceptée\", () => pm.expect(pm.response.json().accepte).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. ESP32 température",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"temperature\", \"temperature\": 36.8}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. ESP32 balance – poids",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"poids\", \"poids_kg\": 72.4}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. ESP32 toise – taille",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"taille\", \"taille_cm\": 172}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Résultat pour l'écran de la balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/resultat/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "resultat"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Poids et taille reçus (complet)\", () => pm.expect(pm.response.json().complet).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Erreurs (règles du serveur)",
+      "item": [
+        {
+          "name": "Clé API fausse → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "mauvaise"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"poids\", \"poids_kg\": 70}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JSON invalide → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{pas du json"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mauvaise méthode → 405",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 405\", () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Capteur inconnu → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"pouls\", \"pouls\": 70}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Poids 0,8 kg → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"poids\", \"poids_kg\": 0.8}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Température 85 °C → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"temperature\", \"temperature\": 85}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Carte inconnue → accepte false",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/accueil/scan/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "accueil",
+                "scan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"uid\": \"DEADBEEF\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Carte refusée\", () => pm.expect(pm.response.json().accepte).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mesure sans patient badgé → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-KEY",
+                "value": "{{cle}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/station/mesure/",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "station",
+                "mesure"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"capteur\": \"poids\", \"poids_kg\": 70}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Code HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

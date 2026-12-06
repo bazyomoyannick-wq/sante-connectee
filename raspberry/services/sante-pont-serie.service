@@ -1,0 +1,16 @@
+[Unit]
+Description=Santé connectée – Pont série → MQTT (Uno RFID, Seeeduino température)
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=yannick
+SupplementaryGroups=dialout
+WorkingDirectory=/home/yannick/sante_connectee/raspberry
+EnvironmentFile=/etc/sante_connectee.env
+ExecStart=/home/yannick/sante_connectee/venv/bin/python -u pont_serie_mqtt.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

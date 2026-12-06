@@ -1,0 +1,43 @@
+{% extends "clinique/mobile/base.html" %}
+{% load static %}
+{% block titre %}Connexion – Mon dossier{% endblock %}
+{% block corps %}
+<div class="photo-connexion" aria-hidden="true"{% if hopital %} style="--photo-hopital: url('{% get_static_prefix %}clinique/hopital_{{ hopital.code }}.jpg')"{% endif %}></div>
+<main class="connexion avec-photo">
+  {% if hopital.logo %}<img src="{{ hopital.logo.url }}" alt="" class="logo-image">{% else %}<div class="logo">+</div>{% endif %}
+  <h1>Mon dossier santé</h1>
+  <p class="sous">{% if hopital %}{{ hopital.nom }} – c{% else %}C{% endif %}onnectez-vous avec l'identifiant remis par votre hôpital.</p>
+
+  {% if form.errors %}
+    {% for e in form.non_field_errors %}<div class="erreur">{{ e }}</div>{% empty %}<div class="erreur">Identifiant ou mot de passe incorrect.</div>{% endfor %}
+  {% elif request.GET.expiree %}
+    <div class="erreur">Session fermée après une période d'inactivité. Reconnectez-vous.</div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="champ">
+      <label for="id_username">Identifiant</label>
+      <input type="text" name="username" id="id_username" autocomplete="username" autocapitalize="none" required>
+    </div>
+    <div class="champ">
+      <label for="id_password">Mot de passe</label>
+      <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="bouton" type="submit">Se connecter</button>
+  </form>
+
+  <p class="installer" id="aide-installation">
+    Astuce : menu du navigateur → « Ajouter à l'écran d'accueil » pour retrouver l'application en un geste.
+  </p>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Affiche l'astuce d'installation seulement si l'application n'est pas déjà installée
+  if (!window.matchMedia("(display-mode: standalone)").matches && !navigator.standalone) {
+    document.getElementById("aide-installation").style.display = "block";
+  }
+</script>
+{% endblock %}

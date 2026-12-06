@@ -1,0 +1,31 @@
+{% extends "clinique/base.html" %}
+{% block titre %}Accès aux dossiers – {{ hopital.nom }}{% endblock %}
+{% block contenu %}
+<h1>Journal des accès aux dossiers</h1>
+<p class="petit">Chaque ouverture ou modification d'un dossier de {{ hopital.nom }} est enregistrée : qui, quoi, quand, depuis quelle adresse.</p>
+<form class="barre-outils" method="get">
+  <input type="search" name="patient" value="{{ patient }}" placeholder="Patient_ID (ex. P0001)">
+  <input type="search" name="utilisateur" value="{{ utilisateur }}" placeholder="Identifiant (ex. infirmiere)">
+  <button type="submit">Filtrer</button>
+  {% if patient or utilisateur %}<a class="pastille-filtre" href="{% url 'journal_acces' %}">Tout afficher</a>{% endif %}
+</form>
+<div class="tableau-defilant carte" style="padding:0">
+<table>
+  <thead><tr><th>Date</th><th>Utilisateur</th><th>Patient</th><th>Action</th><th>Détail</th><th>Adresse IP</th></tr></thead>
+  <tbody>
+  {% for a in acces %}
+    <tr>
+      <td>{{ a.horodatage|date:"j M Y H:i:s" }}</td>
+      <td>{{ a.utilisateur }}</td>
+      <td>{% if a.patient %}<a href="{% url 'fiche_patient' a.patient_code %}">{{ a.patient_code }}</a>{% else %}{{ a.patient_code }}{% endif %}</td>
+      <td>{{ a.get_action_display }}</td>
+      <td class="petit">{{ a.details }}</td>
+      <td class="petit">{{ a.ip|default:"–" }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="vide">Aucun accès enregistré.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

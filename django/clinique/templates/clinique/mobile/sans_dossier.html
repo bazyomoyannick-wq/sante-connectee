@@ -1,0 +1,13 @@
+{% extends "clinique/mobile/base.html" %}
+{% block titre %}Aucun dossier – Mon dossier{% endblock %}
+{% block corps %}
+<main class="connexion">
+  <div class="logo">!</div>
+  <h1>Aucun dossier lié</h1>
+  <p class="sous">Ce compte n'est associé à aucun dossier patient. Adressez-vous à la clinique.</p>
+  <form method="post" action="{% url 'deconnexion_patient' %}">
+    {% csrf_token %}
+    <button class="bouton" type="submit">Se déconnecter</button>
+  </form>
+</main>
+{% endblock %}

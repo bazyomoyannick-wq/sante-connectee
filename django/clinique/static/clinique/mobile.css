@@ -1,0 +1,117 @@
+:root {
+  --fond: #f4f2ee;
+  --surface: #ffffff;
+  --encre: #17242b;
+  --doux: #5d6b72;
+  --ligne: #e3dfd7;
+  --accent: #0f5c63;
+  --vert: #2e7d4f;     --vert-fond: #e7f4ec;
+  --orange: #a15c00;   --orange-fond: #fff3dc;
+  --rouge: #b42318;    --rouge-fond: #fdecea;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--encre);
+  font: 17px/1.45 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.barre {
+  background: var(--accent);
+  color: #fff;
+  padding: calc(14px + env(safe-area-inset-top)) 18px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.barre .titre { font-weight: 700; font-size: 1.05rem; }
+.barre form { margin: 0; }
+.barre button {
+  background: rgba(255,255,255,.15); color: #fff; border: 0; border-radius: 8px;
+  padding: 7px 12px; font: inherit; font-size: .85rem;
+}
+
+main { padding: 16px; max-width: 560px; margin: 0 auto; }
+
+.bonjour { font-size: 1.5rem; font-weight: 700; margin: 4px 0 2px; }
+.sous { color: var(--doux); font-size: .9rem; margin: 0 0 14px; }
+
+.etat {
+  border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+  display: flex; gap: 12px; align-items: center; font-weight: 600;
+}
+.etat .pastille { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.etat.vert   { background: var(--vert-fond);   color: var(--vert); }
+.etat.orange { background: var(--orange-fond); color: var(--orange); }
+.etat.rouge  { background: var(--rouge-fond);  color: var(--rouge); }
+.etat.vert .pastille   { background: var(--vert); }
+.etat.orange .pastille { background: var(--orange); }
+.etat.rouge .pastille  { background: var(--rouge); }
+
+.grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.tuile {
+  background: var(--surface); border-radius: 14px; padding: 14px;
+  border: 1px solid var(--ligne);
+}
+.tuile.large { grid-column: 1 / -1; }
+.tuile .libelle { color: var(--doux); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
+.tuile .valeur { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; margin-top: 4px; }
+.tuile .valeur small { font-size: .95rem; font-weight: 500; color: var(--doux); }
+.tuile .detail { color: var(--doux); font-size: .82rem; margin-top: 4px; }
+.tuile.vert   { border-left: 5px solid var(--vert); }
+.tuile.orange { border-left: 5px solid var(--orange); }
+.tuile.rouge  { border-left: 5px solid var(--rouge); }
+
+.carte {
+  background: var(--surface); border-radius: 14px; padding: 14px 16px;
+  border: 1px solid var(--ligne); margin-bottom: 14px;
+}
+.carte h2 { font-size: .8rem; color: var(--doux); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 10px; }
+.carte ul { list-style: none; margin: 0; padding: 0; }
+.carte li { padding: 8px 0; border-bottom: 1px solid var(--ligne); }
+.carte li:last-child { border-bottom: 0; }
+.carte .vide { color: var(--doux); }
+.rdv-date { font-weight: 700; }
+.alerte { color: var(--rouge); font-weight: 600; }
+.alerte.attention { color: var(--orange); }
+.graphique { position: relative; height: 180px; }
+
+.note { color: var(--doux); font-size: .78rem; text-align: center; margin: 18px 8px 8px; }
+
+/* Connexion */
+.connexion { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 24px; }
+.connexion .logo {
+  width: 72px; height: 72px; border-radius: 18px; background: var(--accent); color: #fff;
+  display: grid; place-items: center; font-size: 2rem; font-weight: 800; margin: 0 auto 14px;
+}
+.connexion h1 { text-align: center; font-size: 1.4rem; margin: 0 0 4px; }
+.connexion p.sous { text-align: center; }
+.champ { margin-bottom: 12px; }
+.champ label { display: block; font-size: .85rem; color: var(--doux); margin-bottom: 4px; }
+.champ input {
+  width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--ligne);
+  font: inherit; background: var(--surface);
+}
+.champ input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+.bouton {
+  width: 100%; padding: 15px; border: 0; border-radius: 12px; background: var(--accent);
+  color: #fff; font: inherit; font-weight: 700; margin-top: 6px;
+}
+.erreur { background: var(--rouge-fond); color: var(--rouge); padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: .9rem; }
+.installer {
+  display: none; margin-top: 18px; text-align: center; font-size: .85rem; color: var(--doux);
+}
+
+/* Hôpital : logo et couleur propres à chaque établissement */
+.connexion .logo-image { display: block; max-height: 80px; max-width: 200px; margin: 0 auto 14px; object-fit: contain; }
+.barre .titre { display: flex; align-items: center; gap: 8px; }
+.logo-barre { height: 28px; width: auto; max-width: 90px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px; }
+
+/* Photo de l'hôpital en haut de la page de connexion « Mon dossier » */
+.photo-connexion { height: 32vh; min-height: 170px; background: var(--photo-hopital, none) center / cover, url("hopital.jpg") center / cover, var(--accent, #0f5c63); position: relative; }
+.photo-connexion::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0) 40%, var(--fond, #f4f2ee) 100%); }
+.connexion.avec-photo { min-height: 0; justify-content: flex-start; margin-top: -40px; position: relative; }

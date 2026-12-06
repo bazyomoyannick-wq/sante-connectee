@@ -1,0 +1,14 @@
+# Secrets et configuration locale
+.env
+**/.env
+
+# Python
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+
+# Donnees reelles : sauvegardes de la base, logos importes
+sauvegardes/
+*.sql
+django/media/

@@ -1,0 +1,28 @@
+{% extends "clinique/base.html" %}
+{% block titre %}Rendez-vous – {{ hopital.nom }}{% endblock %}
+{% block contenu %}
+<h1>Rendez-vous des 30 prochains jours</h1>
+<p class="petit">Pour réserver, ouvrez la fiche du patient (section « Rendez-vous à venir »).</p>
+{% for jour, rdvs in jours.items %}
+  <h2 class="jour-agenda">{{ jour|date:"l j F Y" }}</h2>
+  <div class="tableau-defilant carte" style="padding:0">
+  <table>
+    <thead><tr><th>Heure</th><th>Patient</th><th>Médecin</th><th>Motif</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rdvs %}
+      <tr>
+        <td class="num">{{ r.date_heure|time:"H:i" }}</td>
+        <td><a href="{% url 'fiche_patient' r.patient.code %}">{{ r.patient.code }}</a> {{ r.patient.nom_complet }}</td>
+        <td>{{ r.docteur }}</td>
+        <td>{{ r.motif }}</td>
+        <td><form method="post" action="{% url 'annuler_rendez_vous' r.pk %}" onsubmit="return confirm('Annuler ce rendez-vous ?');">
+          {% csrf_token %}<input type="hidden" name="suivant" value="{% url 'agenda' %}"><button type="submit" class="danger">Annuler</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% empty %}
+  <p class="vide">Aucun rendez-vous dans les 30 prochains jours.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "clinique/base.html" %}
+{% block titre %}Journal RFID – Santé connectée{% endblock %}
+{% block contenu %}
+<h1>Journal des cartes présentées</h1>
+<div class="tableau-defilant carte" style="padding:0">
+<table>
+  <thead><tr><th>Heure</th><th>UID</th><th>Résultat</th><th>Patient</th></tr></thead>
+  <tbody>
+  {% for p in passages %}
+    <tr class="{% if not p.accepte %}critique{% endif %}">
+      <td>{{ p.horodatage|date:"j M Y H:i:s" }}</td>
+      <td><code>{{ p.uid }}</code></td>
+      <td>{% if p.accepte %}<span class="badge normal">Reconnue</span>{% else %}<span class="badge critique">Refusée</span>{% endif %}</td>
+      <td>{% if p.patient %}<a href="{% url 'fiche_patient' p.patient.code %}">{{ p.patient.code }}</a> {{ p.patient.nom_complet }}{% else %}–{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4" class="vide">Aucune carte lue pour l'instant.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

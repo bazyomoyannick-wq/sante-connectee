@@ -1,0 +1,5 @@
+paho-mqtt>=1.6
+mfrc522==0.0.7
+RPi.GPIO ; platform_machine == "armv7l" or platform_machine == "aarch64"
+spidev ; platform_machine == "armv7l" or platform_machine == "aarch64"
+pyserial>=3.5

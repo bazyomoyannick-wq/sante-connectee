@@ -1,0 +1,87 @@
+{% extends "clinique/base.html" %}
+{% block titre %}Accueil – lecteur RFID{% endblock %}
+{% block contenu %}
+<div class="accueil">
+  <h1>Poste d'accueil</h1>
+  <div id="zone">
+    <div class="etat-lecteur">
+      <div class="icone">📇</div>
+      <p><strong>Présentez une carte au lecteur RFID…</strong></p>
+      <p class="petit">La fiche du patient s'affichera automatiquement.</p>
+    </div>
+  </div>
+  <p class="petit" id="statut">Connexion au serveur…</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const zone = document.getElementById("zone");
+const statut = document.getElementById("statut");
+let dernierId = null;
+let premierAppel = true;
+
+const echapper = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function afficherFiche(f, quand) {
+  const m = f.derniere_mesure;
+  const rdv = f.prochain_rendez_vous;
+  zone.innerHTML = `
+    <div class="accueil-fiche">
+      <div class="petit">Carte lue ${quand}${m ? " · dernière mesure " + new Date(m.horodatage).toLocaleTimeString("fr-CA") + " (" + echapper(m.source) + ")" : " · en attente des mesures de la station…"}</div>
+      <h2>${echapper(f.prenom)} ${echapper(f.nom)} <span class="code">${echapper(f.patient_id)}</span></h2>
+      <div class="petit">${f.age} ans · ${echapper(f.sexe)} · Groupe ${echapper(f.groupe_sanguin)} · Chambre ${echapper(f.chambre || "–")}</div>
+      ${f.allergies !== "Aucune connue" ? `<div class="allergie">Allergie : ${echapper(f.allergies)}</div>` : ""}
+      <div class="signes" style="margin-top:1rem">
+        <div class="signe"><div class="petit">Poids</div><div class="val">${f.poids_kg}</div><div class="unite">kg</div></div>
+        <div class="signe"><div class="petit">Taille</div><div class="val">${f.taille_cm}</div><div class="unite">cm</div></div>
+        <div class="signe"><div class="petit">IMC</div><div class="val">${f.imc}</div><div class="unite">${echapper(f.categorie_imc)}</div></div>
+        <div class="signe ${m && m.niveau !== "normal" ? m.niveau : ""}"><div class="petit">Tension</div><div class="val">${m ? `${m.systolique ?? "–"}/${m.diastolique ?? "–"}` : "–"}</div><div class="unite">mmHg</div></div>
+        <div class="signe"><div class="petit">Température</div><div class="val">${m && m.temperature != null ? m.temperature : "–"}</div><div class="unite">°C</div></div>
+        <div class="signe"><div class="petit">Alertes ouvertes</div><div class="val">${f.alertes_actives}</div><div class="unite">&nbsp;</div></div>
+      </div>
+      <p>${rdv ? `Prochain rendez-vous : <strong>${new Date(rdv.date_heure).toLocaleString("fr-CA", { dateStyle: "long", timeStyle: "short" })}</strong> avec ${echapper(rdv.docteur)} (${echapper(rdv.motif)})` : "Aucun rendez-vous à venir."}</p>
+      <a class="bouton" href="${f.url}">Ouvrir le dossier complet</a>
+    </div>`;
+}
+
+function afficherRefus(uid, quand) {
+  zone.innerHTML = `
+    <div class="etat-lecteur refuse">
+      <div class="icone">⛔</div>
+      <p><strong>Carte non reconnue</strong></p>
+      <p>UID <code>${echapper(uid)}</code> – lue ${quand}. Dirigez la personne vers l'inscription.</p>
+    </div>`;
+}
+
+async function verifier() {
+  try {
+    const rep = await fetch("{% url 'api_dernier_passage' %}", { cache: "no-store" });
+    if (rep.status === 401) {          // session fermée après inactivité
+      location.href = "{% url 'connexion' %}?expiree=1&next={% url 'accueil' %}";
+      return;
+    }
+    const { passage } = await rep.json();
+    statut.textContent = "Lecteur en écoute · " + new Date().toLocaleTimeString("fr-CA");
+    // La clé change à chaque nouvelle carte ET à chaque nouvelle mesure de la
+    // station : la fiche se met à jour quand le patient monte sur la balance.
+    const m = passage && passage.fiche && passage.fiche.derniere_mesure;
+    const cle = passage ? passage.id + "|" + (m ? m.horodatage : "") : null;
+    if (passage && cle !== dernierId) {
+      const quand = new Date(passage.horodatage).toLocaleTimeString("fr-CA");
+      // Au chargement, on n'affiche que les passages de moins de 2 minutes.
+      const recent = Date.now() - new Date(passage.horodatage) < 120000;
+      if (!premierAppel || recent) {
+        passage.accepte ? afficherFiche(passage.fiche, quand) : afficherRefus(passage.uid, quand);
+      }
+      dernierId = cle;
+    }
+    premierAppel = false;
+  } catch (e) {
+    statut.textContent = "Serveur injoignable, nouvel essai…";
+  }
+}
+verifier();
+setInterval(verifier, 2000);
+</script>
+{% endblock %}
